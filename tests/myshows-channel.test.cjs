@@ -44,6 +44,7 @@ function launch(options = {}) {
     }
     const storage = {get: (key, fallback) => data.has(key) ? data.get(key) : fallback,
         set: (key, value) => data.set(key, value), field: () => 'tmdb'};
+    const translations = {};
     const Lampa = {Storage: storage, Listener: bus, Account: {Permit: permit, listener: bus},
         Player: {listener: bus}, Platform: {is: () => false, tv: () => true},
         Reguest, Status, Api: {sources: {tmdb: {main(){}}, cub: {main(){}}},
@@ -54,7 +55,9 @@ function launch(options = {}) {
         TMDB: {key: () => 'public-test-key', api: u => 'https://tmdb.invalid/' + u},
         Maker: options.maker, Arrays:{shuffle:array=>array}, Component: {add(name, factory){components[name]=factory;}}, Template: {add(){}}, Manifest: {},
         Timeline: {listener: bus}, Noty: {show: message => notices.push(message)},
-        Lang: {translate: x => x, add(){}}};
+        Lang: {translate: (key, code) => translations[key]?.[code || options.language || 'ru'] || translations[key]?.ru || key,
+            selected: codes => codes.includes(options.language || 'ru'),
+            add: entries => Object.assign(translations, entries)}};
     const AndroidJS = options.bridge === 'missing' ? undefined : options.bridge === 'old' ? {} : {
         publishPluginChannel(payload) {calls.push({publish: JSON.parse(payload)}); return options.reject !== true;},
         clearPluginChannel(id) {calls.push({clear: id}); return options.reject !== true;}
@@ -1818,4 +1821,18 @@ for(const change of ['navigation','profile','account','source','handle'])test('p
     assert.equal(app.rebuilds(),0,'no native replacement after ownership changed');
     if(change==='navigation')assert.equal(app.context.Lampa.Activity.active(),next,'new screen handle is untouched');
     if(change!=='handle')assert.equal(app.target.activity,oldHandle);
+});
+
+for (const [language, clear, unsupported] of [
+    ['ru', 'Android TV: не удалось очистить канал MyShows', 'Нужна Lampa для Android TV с поддержкой каналов плагинов'],
+    ['en', 'Android TV: could not clear the MyShows channel', 'Lampa for Android TV with plugin channel support is required'],
+    ['uk', 'Android TV: не вдалося очистити канал MyShows', 'Потрібна Lampa для Android TV з підтримкою каналів плагінів'],
+    ['fr', 'Android TV: could not clear the MyShows channel', 'Lampa for Android TV with plugin channel support is required']
+]) test('Android TV notices follow UI language with English fallback: ' + language, () => {
+    const app = launch({cards, reject: true, language}); app.run(2000);
+    app.setting('myshows_android_tv').onChange(false);
+    assert.equal(app.notices.at(-1), clear);
+    const old = launch({cards, bridge: 'old', language}); old.run(2000);
+    old.setting('myshows_android_tv').onChange(true);
+    assert.equal(old.notices.at(-1), unsupported);
 });

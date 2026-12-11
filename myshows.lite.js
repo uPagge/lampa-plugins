@@ -79,6 +79,21 @@
     }
     var EPISODES_CACHE = {};
     var _profileRenderToken = 0;
+    Lampa.Lang.add({
+        myshows_android_tv_clear_failed: {
+            ru: "Android TV: не удалось очистить канал MyShows",
+            en: "Android TV: could not clear the MyShows channel",
+            uk: "Android TV: не вдалося очистити канал MyShows"
+        },
+        myshows_android_tv_unsupported: {
+            ru: "Нужна Lampa для Android TV с поддержкой каналов плагинов",
+            en: "Lampa for Android TV with plugin channel support is required",
+            uk: "Потрібна Lampa для Android TV з підтримкою каналів плагінів"
+        }
+    });
+    function channelNotice(key) {
+        return Lampa.Lang.translate(key, Lampa.Lang.selected([ "ru", "uk" ]) ? undefined : "en");
+    }
     var _channelGeneration = 0;
     var _channelShows = null;
     var _channelPublication = 0;
@@ -996,7 +1011,7 @@
             if (window.AndroidJS.clearPluginChannel("myshows") === true) return;
         } catch (e) {}
         Log.warn("Android TV channel clear rejected");
-        if (notify) Lampa.Noty.show("Android TV: не удалось очистить канал MyShows");
+        if (notify) Lampa.Noty.show(channelNotice("myshows_android_tv_clear_failed"));
     }
     function invalidateAndroidChannel(notify) {
         _channelGeneration++;
@@ -2088,7 +2103,7 @@
             },
             onChange: function(value) {
                 setProfileSetting("myshows_android_tv", value, false);
-                if (!channelEnabled()) invalidateAndroidChannel(true); else if (channelSupported()) initMyShowsCaches(); else Lampa.Noty.show("Нужна Lampa для Android TV с поддержкой каналов плагинов");
+                if (!channelEnabled()) invalidateAndroidChannel(true); else if (channelSupported()) initMyShowsCaches(); else Lampa.Noty.show(channelNotice("myshows_android_tv_unsupported"));
             }
         });
         if (tokenValue) {
